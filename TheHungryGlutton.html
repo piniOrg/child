@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>גרגרן הרעב</title>
+<meta name="claude:search" content="משחק חיבור לילדים בעברית: גוררים את העוגייה עם התשובה הנכונה לפה של מפלצת חמודה ורעבה. A Hebrew drag-and-drop addition game for young children, with a hungry monster, cookies, confetti on success, a gentle try-again message, and three levels: sums to 5, 10 and 20.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wall:#bfe8e0; --ink:#23304f; --soft:#ffffff; --cloth1:#e8475f; --cloth2:#fff6f2; --plate:#ffffff; --plate-rim:#9cc9dc;
+  --cookie:#e9a955; --cookie-edge:#b8742a; --chip:#6b3a1c; --cookie-ink:#3a1c08; --focus:#23304f;
+  --monster:#7a55dd; --monster-dark:#5533b3; --belly:#cdb9ff;
+  box-sizing:border-box; height:100%;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --wall:#1d3350; --ink:#f3f6ff; --soft:#2d4869; --cloth1:#a82f47; --cloth2:#e9d8d6; --focus:#ffd75e}}
+:root[data-theme="dark"]{
+  color-scheme:dark; --wall:#1d3350; --ink:#f3f6ff; --soft:#2d4869; --cloth1:#a82f47; --cloth2:#e9d8d6; --focus:#ffd75e}
+*{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--wall);color:var(--ink);font-family:Fredoka,"Arial Rounded MT Bold","Varela Round",Arial,sans-serif;font-weight:600;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:4px solid var(--focus);outline-offset:3px}
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:10px 14px}
+.levels{display:flex;gap:6px}
+.levels button,#sound{min-height:44px;padding:0 14px;border-radius:22px;font-size:1.05rem}
+.levels button[aria-pressed="true"],#sound{background:var(--soft)}
+#progress{display:flex;gap:5px}
+#progress i{width:18px;height:18px;border-radius:50%;border:2px dashed var(--ink);opacity:.45}
+#progress i.on{background:var(--cookie);border:2px solid var(--cookie-edge);opacity:1}
+main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+#exercise{text-align:center;z-index:2}
+#sum{direction:ltr;display:flex;justify-content:center;align-items:flex-start;gap:clamp(8px,2vw,20px);font-size:clamp(3rem,min(15vw,11vh),6.5rem);font-weight:700;line-height:1}
+.num{min-width:.7em}
+.dots{display:none;grid-template-columns:repeat(5,auto);justify-content:center;gap:4px;margin-top:8px}
+.help .dots{display:grid}
+.dots b{width:13px;height:13px;border-radius:50%;background:var(--cloth1);border:1px solid var(--ink)}
+#slot{min-width:1.25em;height:1.1em;padding:0 .12em;border:4px dashed var(--ink);border-radius:.6em;display:grid;place-items:center}
+#slot.full{border:4px solid var(--cookie-edge);background:var(--cookie);color:var(--cookie-ink)}
+#msg{min-height:1.5em;font-size:clamp(1.3rem,3.4vh,2rem);margin:6px 0 0}
+#monster{flex:1;min-height:0;width:min(94vw,520px);display:block;margin-bottom:-14px;overflow:visible}
+#body{transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,1.8,.5,1)}
+#mouthOpen{transform-box:fill-box;transform-origin:50% 25%;transform:scale(.3,0);transition:transform .16s}
+#smile{transition:opacity .1s}
+.open #mouthOpen{transform:scale(1)} .open #smile{opacity:0}
+.chew #mouthOpen{animation:chew .24s 4 alternate} .chew #smile{opacity:0}
+@keyframes chew{from{transform:scale(1,.75)}to{transform:scale(.8,.15)}}
+.no #head{animation:no .5s}
+@keyframes no{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+.blink .eye{transform:scaleY(.08)} .eye{transform-box:fill-box;transform-origin:center;transition:transform .08s}
+#table{position:relative;z-index:3;padding:16px 10px 20px;display:flex;justify-content:center;gap:clamp(8px,3vw,34px);
+  background:repeating-conic-gradient(var(--cloth1) 0 25%,var(--cloth2) 0 50%) 50% 0/56px 56px;border-top:8px solid var(--cloth1)}
+.plate{width:clamp(74px,min(21vw,19vh),136px);aspect-ratio:1;border-radius:50%;background:var(--plate);border:5px solid var(--plate-rim);display:grid;place-items:center}
+.cookie{position:relative;width:80%;height:80%;border-radius:50%;padding:0;touch-action:none;cursor:grab;
+  background:
+   radial-gradient(circle at 22% 24%,var(--chip) 0 6%,transparent 7%),radial-gradient(circle at 78% 20%,var(--chip) 0 5%,transparent 6%),
+   radial-gradient(circle at 82% 80%,var(--chip) 0 6%,transparent 7%),radial-gradient(circle at 17% 78%,var(--chip) 0 5%,transparent 6%),
+   radial-gradient(circle at 50% 91%,var(--chip) 0 5%,transparent 6%),var(--cookie);
+  border:4px solid var(--cookie-edge);color:var(--cookie-ink);font-weight:700;font-size:clamp(2rem,min(8vw,7.5vh),3.4rem);line-height:1;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.cookie.drag{transition:none;cursor:grabbing;z-index:9}
+.cookie.fly{transition:transform .28s ease-in;z-index:9}
+.cookie.gone{visibility:hidden}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+.screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:var(--wall)}
+.screen[hidden]{display:none}
+.screen h1{font-size:clamp(2.8rem,12vw,5.5rem);line-height:1;margin:0}
+.screen p{font-size:clamp(1.25rem,4.5vw,1.8rem);margin:0;max-width:24em;line-height:1.35}
+.big{background:var(--cloth1);color:#fff;font-size:1.7rem;padding:14px 40px;border-radius:40px}
+.second{background:var(--soft);font-size:1.25rem;padding:12px 28px;border-radius:40px}
+.screen{background:none;justify-content:flex-start;padding-top:calc(max(4vh,16px) + env(safe-area-inset-top,0px))}
+.cover header,.cover #exercise{visibility:hidden}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+@media (max-height:520px) and (orientation:landscape){
+  main{flex-direction:row;justify-content:center;align-items:center} #monster{width:45vw;height:100%;align-self:flex-end} #exercise{flex:1}
+  header{padding:4px 12px} #table{padding:8px 10px 10px} .screen{justify-content:center;background:var(--wall)}
+}
+@media (prefers-reduced-motion:reduce){.no #head{animation:none}#body{transition:none}}
+</style>
+</head>
+<body>
+<div id="app" class="cover">
+  <header>
+    <div class="levels" role="group" aria-label="רמת קושי">
+      <button data-l="5" aria-pressed="false">עד 5</button><button data-l="10" aria-pressed="true">עד 10</button><button data-l="20" aria-pressed="false">עד 20</button>
+    </div>
+    <div id="progress" role="img"></div>
+    <button id="sound" aria-label="השתקת הקול">🔊</button>
+  </header>
+  <main id="stage">
+    <div id="exercise"><div id="sum"></div><p id="msg" aria-live="polite"></p></div>
+    <svg id="monster" viewBox="0 0 400 330" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <g id="body">
+        <path d="M118 78 C92 58 84 30 92 8 C112 22 138 38 152 62Z M282 78 C308 58 316 30 308 8 C288 22 262 38 248 62Z" fill="#ffd75e"/>
+        <path d="M62 330 C38 200 72 52 200 52 C328 52 362 200 338 330Z" fill="var(--monster)"/>
+        <path d="M66 236 C28 232 14 262 22 288 C42 296 62 288 74 272Z M334 236 C372 232 386 262 378 288 C358 296 338 288 326 272Z" fill="var(--monster-dark)"/>
+        <ellipse cx="200" cy="322" rx="94" ry="58" fill="var(--belly)"/>
+        <g id="head">
+          <g class="eye"><circle cx="146" cy="124" r="36" fill="#fff"/><circle class="pupil" cx="146" cy="126" r="16" fill="#1c1638"/><circle class="pupil" cx="152" cy="119" r="5" fill="#fff"/></g>
+          <g class="eye"><circle cx="254" cy="124" r="36" fill="#fff"/><circle class="pupil" cx="254" cy="126" r="16" fill="#1c1638"/><circle class="pupil" cx="260" cy="119" r="5" fill="#fff"/></g>
+          <circle cx="100" cy="182" r="15" fill="#ff8fb0" opacity=".75"/><circle cx="300" cy="182" r="15" fill="#ff8fb0" opacity=".75"/>
+          <g id="smile"><path d="M146 188 Q200 236 254 188" fill="none" stroke="#1c1638" stroke-width="9" stroke-linecap="round"/><path d="M174 207 l9 17 l11 -13Z" fill="#fff"/></g>
+          <g id="mouthOpen"><ellipse cx="200" cy="216" rx="66" ry="48" fill="#3a1030"/><ellipse cx="200" cy="244" rx="36" ry="18" fill="#ff6f91"/><path d="M160 179 l12 20 l13 -29Z M240 179 l-12 20 l-13 -29Z" fill="#fff"/></g>
+        </g>
+      </g>
+    </svg>
+  </main>
+  <div id="table"></div>
+</div>
+<section class="screen" id="start">
+  <p>הפתעה מסבא!</p><h1>גרגרן הרעב</h1>
+  <p>גרגרן רוצה עוגיות לארוחת הערב. גרור לפה שלו את העוגייה עם התשובה הנכונה.</p>
+  <button class="big" id="go">מתחילים</button>
+</section>
+<section class="screen" id="end" hidden>
+  <h1>גְּרֶפְּס!</h1><p>כל הכבוד! האכלת את גרגרן 10 עוגיות והוא שבע.</p>
+  <div class="row"><button class="big" id="again">עוד ארוחה</button><button class="second" id="harder">תרגילים קשים יותר</button></div>
+</section>
+<canvas id="confetti"></canvas>
+<script>
+const $=s=>document.querySelector(s), stage=$('#stage'), GOAL=10;
+let level=10, done=0, pool=[], cur=null, busy=true, mute=false, round=0, ctx=null, turn=0;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* sound */
+function tone(f,t,d,type='sine',v=.16,to){ if(mute||!ctx)return; const o=ctx.createOscillator(),g=ctx.createGain(),s=ctx.currentTime+t;
+  o.type=type;o.frequency.setValueAtTime(f,s); if(to)o.frequency.exponentialRampToValueAtTime(to,s+d);
+  g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(ctx.destination);o.start(s);o.stop(s+d)}
+function say(t){ if(mute)return; try{const s=speechSynthesis,v=s.getVoices().find(v=>/^(he|iw)/i.test(v.lang)); if(!v)return;
+  s.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.9;s.speak(u)}catch(e){}}
+try{speechSynthesis.getVoices()}catch(e){}
+
+/* confetti */
+const cv=$('#confetti'),cx=cv.getContext('2d');let bits=[],raf=0;
+function confetti(n){ const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;cx.setTransform(d,0,0,d,0,0);
+  if(calm)n=n/4|0; const col=['#e8475f','#ffd75e','#35b89a','#7a55dd','#ff9a3d','#3fa7f0'];
+  for(let i=0;i<n;i++){const left=i%2;bits.push({x:left?0:innerWidth,y:innerHeight*.65,vx:(left?1:-1)*(2+Math.random()*innerWidth/75),vy:-7-Math.random()*innerHeight/55,s:7+Math.random()*9,r:Math.random()*6,vr:Math.random()*.4-.2,c:col[i%6],o:i%3})}
+  if(!raf)raf=requestAnimationFrame(draw)}
+function draw(){ cx.clearRect(0,0,innerWidth,innerHeight);
+  bits=bits.filter(b=>b.y<innerHeight+30);
+  for(const b of bits){b.vy+=.38;b.vx*=.98;b.x+=b.vx;b.y+=b.vy;b.r+=b.vr;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;
+    if(b.o)cx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);else{cx.beginPath();cx.arc(0,0,b.s/2.4,0,7);cx.fill()}cx.restore()}
+  raf=bits.length?requestAnimationFrame(draw):0 }
+
+/* game */
+function makePool(){pool=[];for(let a=1;a<=10;a++)for(let b=1;b<=10;b++){const s=a+b;if(level===20?s>10:s<=level)pool.push([a,b])}shuffle(pool)}
+function newRound(){ turn++;done=0;makePool();$('#end').hidden=true;$('#app').classList.remove('cover');
+  const c=[['#7a55dd','#5533b3','#cdb9ff'],['#2fa56f','#1c7a4e','#c4f0d6'],['#f07f35','#bb5714','#ffdcc0'],['#2f86d6','#1b609f','#c6e4ff']][round%4];
+  ['--monster','--monster-dark','--belly'].forEach((k,i)=>document.documentElement.style.setProperty(k,c[i]));
+  fatten();next() }
+function fatten(){ $('#body').style.transform=`scale(${.8+done*.024},${.92+done*.008})`;
+  $('#progress').innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join('');$('#progress').setAttribute('aria-label',`${done} עוגיות מתוך ${GOAL}`)}
+function next(){ const [a,b]=pool.pop();cur={a,b,s:a+b};
+  const dots=n=>'<span class="dots">'+'<b></b>'.repeat(n)+'</span>';
+  $('#exercise').classList.remove('help');
+  $('#sum').innerHTML=`<span class="num">${a}${dots(a)}</span><span>+</span><span class="num">${b}${dots(b)}</span><span>=</span><span id="slot">?</span>`;
+  $('#msg').textContent='';
+  const near=shuffle([-3,-2,-1,1,2,3].map(d=>cur.s+d).filter(n=>n>0)).slice(0,3);
+  $('#table').innerHTML='';
+  for(const n of shuffle([cur.s,...near])){const p=document.createElement('div');p.className='plate';const k=document.createElement('button');k.className='cookie';k.textContent=n;k.setAttribute('aria-label','עוגייה '+n);p.append(k);$('#table').append(p);wire(k,n)}
+  stage.className='';look();busy=false;say(`כמה זה ${a} ועוד ${b}?`) }
+function mouth(){const r=$('#mouthOpen ellipse').ownerSVGElement.getBoundingClientRect(),m=$('#monster').getScreenCTM();const p=new DOMPoint(200,212).matrixTransform(m);return{x:p.x,y:p.y,w:m.a*150}}
+function look(x,y){ let dx=0,dy=0;if(x!=null){const m=mouth(),a=x-m.x,b=y-m.y+60,l=Math.hypot(a,b)||1;dx=a/l*15;dy=b/l*15}
+  document.querySelectorAll('.pupil').forEach(p=>p.setAttribute('transform',`translate(${dx} ${dy})`))}
+function wire(k,n){ let sx,sy,on=false,moved=false;
+  k.onpointerdown=e=>{if(busy||on||!e.isPrimary)return;on=true;moved=false;sx=e.clientX;sy=e.clientY;try{k.setPointerCapture(e.pointerId)}catch(_){}k.classList.add('drag');tone(420,0,.08)};
+  k.onpointermove=e=>{if(!on)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)>8)moved=true;k.style.transform=`translate(${dx}px,${dy}px) scale(1.12)`;
+    look(e.clientX,e.clientY);const m=mouth();stage.classList.toggle('open',Math.hypot(e.clientX-m.x,e.clientY-m.y)<m.w*1.7)};
+  const end=e=>{if(!on)return;on=false;k.classList.remove('drag');const m=mouth();
+    if(e.type==='pointerup'&&!busy&&(!moved||Math.hypot(e.clientX-m.x,e.clientY-m.y)<m.w))feed(k,n);else{k.style.transform='';stage.classList.remove('open');look()}};
+  k.onpointerup=end;k.onpointercancel=end;
+  k.onclick=e=>{if(e.detail===0&&!busy&&!on)feed(k,n)} }
+async function feed(k,n){ busy=true;const t=turn;stage.classList.remove('no','chew');stage.classList.add('open');
+  const old=k.style.transform;k.style.transition='none';k.style.transform='';const r=k.getBoundingClientRect();k.style.transform=old;k.offsetWidth;k.style.transition='';
+  const m=mouth();k.classList.add('fly');k.style.transform=`translate(${m.x-r.left-r.width/2}px,${m.y-r.top-r.height/2}px) scale(.45)`;
+  await wait(300);if(t!==turn)return;look();
+  if(n===cur.s){
+    k.classList.add('gone');stage.className='chew';done++;fatten();
+    const s=$('#slot');s.textContent=n;s.classList.add('full');
+    const w=['יאמי! כל הכבוד!','מעולה! איזו עוגייה טעימה!','נכון מאוד!','אלוף! גרגרן מבסוט!'][Math.random()*4|0];$('#msg').textContent=w;
+    [523,659,784,1047].forEach((f,i)=>tone(f,i*.1,.25,'triangle'));say(w);confetti(130);
+    await wait(2100);if(t!==turn)return;
+    if(done>=GOAL)finish();else next();
+  }else{
+    k.classList.remove('fly');k.style.transform='';stage.className='no';tone(300,0,.35,'sine',.13,190);
+    $('#msg').textContent='לא נורא, נסה שוב';$('#exercise').classList.add('help');say('לא נורא, נסה שוב');
+    await wait(550);if(t!==turn)return;stage.className='';busy=false }
+}
+function finish(){ round++;stage.className='open';$('#harder').hidden=level===20;$('#end').hidden=false;$('#app').classList.add('cover');$('#again').focus({preventScroll:true});
+  tone(130,0,.7,'sawtooth',.2,55);say('כל הכבוד!');confetti(260);const t=turn;[700,1500].forEach(d=>setTimeout(()=>t===turn&&confetti(180),d));
+  setTimeout(()=>{if(t===turn)stage.className=''},900) }
+function setLevel(l){level=l;document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l==l));newRound()}
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>setLevel(+b.dataset.l));
+$('#again').onclick=newRound;$('#harder').onclick=()=>setLevel(level===5?10:20);
+$('#sound').onclick=()=>{mute=!mute;$('#sound').textContent=mute?'🔇':'🔊';$('#sound').setAttribute('aria-label',mute?'הפעלת הקול':'השתקת הקול');if(mute)try{speechSynthesis.cancel()}catch(e){}};
+$('#go').onclick=()=>{try{ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}$('#start').remove();newRound()};
+setInterval(()=>{if(stage.className==='')(stage.classList.add('blink'),setTimeout(()=>stage.classList.remove('blink'),130))},3700);
+fatten();
+</script>
+</body>
+</html>
